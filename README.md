@@ -1,133 +1,144 @@
-## End to End Machine Learning Project
+# 🎓 Student Performance Prediction
 
-# 🎓 Student Performance Prediction – End to End ML Project
-
-An end-to-end machine learning project that predicts a student's **math score** from demographic and academic features. It covers the full lifecycle: exploratory data analysis, modular training pipelines, model selection, and a Flask web app that serves predictions through a simple form.
-
----
+An end-to-end machine learning project that predicts a student's **math score** from their background and their reading and writing scores. It covers exploratory data analysis, model comparison, a modular training pipeline and a Flask web app.
 
 ## 📌 Problem Statement
 
-Understand how a student's performance in exams is affected by variables such as gender, ethnicity, parental level of education, lunch type, and test preparation course, and build a model that predicts the **math score** from those inputs.
+How are exam scores related to gender, race/ethnicity, parental level of education, lunch type and test preparation? Given these details, plus reading and writing scores, can we predict the math score?
 
 ## 🧾 Dataset
 
-Student Performance dataset (commonly known as *StudentsPerformance.csv*) with 1,000 rows and the following columns:
+[Students Performance in Exams](https://www.kaggle.com/datasets/spscientist/students-performance-in-exams) from Kaggle: 1,000 rows, 8 columns, no missing values or duplicate rows.
 
 | Column | Type | Description |
 |---|---|---|
-| `gender` | Categorical | Student's gender |
-| `race_ethnicity` | Categorical | Ethnic group (Group A–E) |
-| `parental_level_of_education` | Categorical | Highest education level of parents |
-| `lunch` | Categorical | Standard or free/reduced lunch |
+| `gender` | Categorical | Male or female |
+| `race_ethnicity` | Categorical | Group A to Group E |
+| `parental_level_of_education` | Categorical | Six levels, from some high school to master's degree |
+| `lunch` | Categorical | Standard or free/reduced |
 | `test_preparation_course` | Categorical | Completed or none |
-| `reading_score` | Numerical | Score in reading |
-| `writing_score` | Numerical | Score in writing |
-| `math_score` | Numerical | **Target variable** |
+| `reading_score` | Numerical | 0 to 100 |
+| `writing_score` | Numerical | 0 to 100 |
+| `math_score` | Numerical | **Target**, 0 to 100 |
+
+## 🔍 Key Insights from EDA
+
+| Comparison (average scores) | Math | Reading | Writing |
+|---|---|---|---|
+| Female | 63.6 | 72.6 | 72.5 |
+| Male | 68.7 | 65.5 | 63.3 |
+| Standard lunch | 70.0 | 71.7 | 70.8 |
+| Free/reduced lunch | 58.9 | 64.7 | 63.0 |
+| Completed test preparation | 69.7 | 73.9 | 74.4 |
+| No test preparation | 64.1 | 66.5 | 64.5 |
+
+- Male students average higher in math, while female students average higher in reading and writing.
+- Students with standard lunch and students who completed the preparation course score higher in all three subjects.
+- Average scores rise from Group A (lowest) to Group E (highest) in math and reading.
+
+These are associations in this dataset and do not show cause.
+
+## 📊 Model Results
+
+The data was split 80/20 (800 training rows, 200 test rows).
+
+### Notebook comparison
+
+| Model | Test R² |
+|---|---|
+| Ridge | 0.881 |
+| Linear Regression | 0.880 |
+| AdaBoost | 0.854 |
+| CatBoost | 0.852 |
+| Random Forest | 0.849 |
+| XGBoost | 0.828 |
+| Lasso | 0.825 |
+| K-Neighbors | 0.784 |
+| Decision Tree | 0.763 |
+
+### Saved model used by the app
+
+The saved model is a **Random Forest Regressor** (256 trees).
+
+| Split | R² | RMSE | MAE |
+|---|---|---|---|
+| Train | 0.977 | 2.26 | 1.81 |
+| Test | 0.854 | 5.97 | 4.58 |
+
+The gap between train and test scores indicates overfitting. The simpler linear models did better on the test set in the notebook.
+
+## 🔄 Workflow
+
+1. **Data ingestion:** read the dataset and split it into train and test sets.
+2. **Data transformation:**
+   - Numerical features: median imputation and standard scaling.
+   - Categorical features: most-frequent imputation, one-hot encoding and scaling.
+3. **Model training:** compare regression models and select one by R² score.
+4. **Persistence:** save the preprocessor and model as `.pkl` files in `artifacts/`.
+5. **Prediction:** a Flask app loads the saved files and predicts from form input.
 
 ## 🛠️ Tech Stack
 
-- **Language:** Python 3
-- **Data & ML:** Pandas, NumPy, Scikit-learn, CatBoost, XGBoost
-- **Visualization:** Matplotlib, Seaborn
-- **Web app:** Flask, HTML templates
-- **Utilities:** dill (object serialization), setuptools (packaging)
-
-## 🔄 Project Workflow
-
-1. **Data Ingestion** – Read the raw dataset and split it into train and test sets.
-2. **Data Transformation** – Build a preprocessing pipeline: imputation, one-hot encoding for categorical features, and standard scaling for numerical features.
-3. **Model Training** – Train and compare multiple regression models (e.g. Linear Regression, Decision Tree, Random Forest, Gradient Boosting, XGBoost, CatBoost, AdaBoost) with hyperparameter tuning, then select the best one by R² score.
-4. **Model Persistence** – Save the preprocessor and best model as pickle files in `artifacts/`.
-5. **Prediction Pipeline** – Load the saved objects and generate predictions for new inputs.
-6. **Web App** – A Flask app exposes a form where users enter student details and get the predicted math score.
+Python, Pandas, NumPy, Scikit-learn, CatBoost, XGBoost, Matplotlib, Seaborn, Flask, dill
 
 ## 📁 Project Structure
 
 ```
 ├── .ebextensions/        # AWS Elastic Beanstalk configuration
-├── artifacts/            # Saved data splits, preprocessor and trained model
-├── logs/                 # Application logs
-├── notebook/             # EDA and model training experiments
+├── artifacts/            # Data splits, preprocessor and model
+├── notebook/             # EDA and model training notebooks
 ├── src/
-│   ├── components/       # Data ingestion, transformation, model trainer
-│   ├── pipeline/         # Train and predict pipelines (CustomData, PredictPipeline)
+│   ├── components/       # Ingestion, transformation, model trainer
+│   ├── pipeline/         # Training and prediction pipelines
 │   ├── exception.py      # Custom exception handling
 │   ├── logger.py         # Logging setup
-│   └── utils.py          # Helper functions (save/load objects, evaluate models)
-├── templates/            # HTML templates (index.html, home.html)
-├── app.py                # Flask app (local development)
-├── application.py        # Flask app entry point (Elastic Beanstalk naming)
-├── requirements.txt      # Python dependencies
-├── setup.py              # Package setup
+│   └── utils.py          # Helper functions
+├── templates/            # index.html, home.html
+├── app.py                # Flask app
+├── application.py        # Entry point for Elastic Beanstalk
+├── requirements.txt
+├── setup.py
 └── README.md
 ```
 
 ## 🚀 Getting Started
 
-### 1. Clone the repository
-
 ```bash
 git clone https://github.com/<your-username>/<your-repo-name>.git
 cd <your-repo-name>
-```
 
-### 2. Create and activate a virtual environment
-
-```bash
 python -m venv venv
+venv\Scripts\activate          # Windows
+# source venv/bin/activate     # macOS / Linux
 
-# Windows
-venv\Scripts\activate
-
-# macOS / Linux
-source venv/bin/activate
-```
-
-### 3. Install dependencies
-
-```bash
 pip install -r requirements.txt
 ```
 
-### 4. Train the model
-
-Run the data ingestion script, which triggers transformation and training and saves the artifacts:
+The included `.pkl` files were created with **scikit-learn 1.3.2**. Use that version to load them:
 
 ```bash
-python src/components/data_ingestion.py
+pip install scikit-learn==1.3.2
 ```
 
-### 5. Run the web app
+### Train the model
+
+```bash
+python -m src.components.data_ingestion
+```
+
+### Run the app
 
 ```bash
 python application.py
 ```
 
-Open your browser at `http://127.0.0.1:5000/` and go to `/predictdata` to try out the predictor.
-
-## 🖥️ Usage
-
-1. Open the **/predictdata** page.
-2. Fill in the form: gender, race/ethnicity, parental level of education, lunch type, test preparation course, reading score, and writing score.
-3. Submit the form to see the predicted **math score**.
-
-## 📊 Results
-
-Add your final results here, for example:
-
-| Model | R² Score |
-|---|---|
-| Best model | _your score_ |
-
-> Replace this table with the actual metrics from your model trainer output.
+Open `http://127.0.0.1:5000/predictdata`, fill in the student's details and submit to see the predicted math score.
 
 ## 🔮 Future Improvements
 
-- Deploy the app on AWS Elastic Beanstalk, Render, or Docker
-- Add a CI/CD pipeline with GitHub Actions
-- Add input validation and better error handling in the web form
-- Experiment with feature engineering and additional models
+- Reduce overfitting and re-evaluate linear models with cross-validation
+- Add input validation to the web form
+- Deploy the app and add a CI/CD pipeline
 - Track experiments with MLflow
 
 ## 👤 Author
@@ -135,6 +146,4 @@ Add your final results here, for example:
 **Amey**
 📧 kambleamey0612@gmail.com
 
----
-
-⭐ If you found this project useful, consider giving the repo a star!
+⭐ If you found this project useful, consider giving it a star!
